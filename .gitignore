@@ -28,3 +28,4 @@ dmem.img
 Thumbs.db
 .vscode/
 .idea/
+obj_dir/
