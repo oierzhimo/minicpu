@@ -1,0 +1,143 @@
+% ============================================================
+% 3.x 存储与访存通路（zxy） —— LaTeX 片段
+% 用法：\input{report_section_zxy.tex}（主文件需 ctex 中文支持）
+% 主文件导言区需：\usepackage{tabularx} 和 \usepackage{float}（表用 [H] 固定位置）
+% ============================================================
+\subsection{存储与访存通路（zxy）}
+
+\subsubsection{概述与文件}
+
+本人负责存储与访存通路，共 4 个模块（含 1 个流水线新增模块）。
+
+\begin{table}[H]
+\centering
+\caption{存储与访存通路模块}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}l p{4.2cm} X@{}}
+\hline
+文件 & 功能 & 关键端口 \\
+\hline
+\texttt{regfile.v} & 32$\times$32 寄存器堆：2 组合读、上升沿写、异步 RST、x0 恒 0 & \texttt{clk, rst, we, a1[5], a2[5], a3[5], wd3[32] $\to$ rd1[32], rd2[32]} \\
+\texttt{result\_mux.v} & 写回数据 3 选 1（ResultSrc） & \texttt{alu\_result, mem\_read\_data, pc\_plus4, result\_src $\to$ wb\_data} \\
+\texttt{mem\_interface.v} & 访存接口（给 DMEM 的地址/数据/使能） & \texttt{alu\_result, rd2, mem\_write $\to$ mem\_address, mem\_write\_data, mem\_write\_enable, mem\_byte\_enable[3:0]} \\
+\texttt{fwd\_mux.v} & 流水线前递 3 选 1（fwdA/fwdB） & \texttt{orig, ex\_mem\_val, mem\_wb\_val, sel $\to$ op} \\
+\hline
+\end{tabularx}
+\end{table}
+
+各模块接口与位宽见 \texttt{docs/interface-v2.md}（全组统一）。
+
+\subsubsection{寄存器堆 \texttt{regfile.v}}
+
+\begin{itemize}
+  \item 存储：\verb|reg [31:0] regs [0:31];|（32 个 32 位寄存器）。
+  \item \textbf{读（组合）}：\texttt{assign rd1 = (a1 == 5'd0) ? 32'd0 : regs[a1];}，rd2 同理。等价于两个 32:1 多路选择器；地址一变输出立即变，不等时钟。
+  \item \textbf{写（时序）}：\texttt{always @(posedge clk or posedge rst)} 中 \texttt{if (rst) ... else if (we \&\& a3 != 5'd0) regs[a3] <= wd3;} —— 只在时钟上升沿写入；\verb|a3 != 0| 保证写 x0 无效。
+  \item \textbf{x0 恒为 0}：读时对地址 0 特判输出 0，写时禁掉 a3=0，不依赖存储内容。
+  \item \textbf{异步复位}：rst 上升沿即清零（\verb|posedge clk or posedge rst|），不等时钟。
+  \item 写地址的 5$\to$32 译码由 \verb|regs[a3] <= wd3| 的写法实现：对寄存器 $i$，“是否写”= we 且 a3==i（$i \ne 0$）。
+\end{itemize}
+
+\subsubsection{ResultMux（\texttt{result\_mux.v}）}
+
+\begin{table}[H]
+\centering
+\caption{result\_src 与控制含义}
+\begin{tabular}{lll}
+\hline
+\texttt{result\_src} & 选中的数据源 & 用于 \\
+\hline
+\texttt{2'b00} & \texttt{alu\_result} & 算术/逻辑类指令 \\
+\texttt{2'b01} & \texttt{mem\_read\_data} & lw \\
+\texttt{2'b10} & \texttt{pc\_plus4} & jal（返回地址） \\
+其它 & 32'd0（default） & 未用 \\
+\hline
+\end{tabular}
+\end{table}
+
+写法：\verb|always @(*)| + \verb|case(result_src)|（纯组合，4 个分支都有值，default 防 latch）。
+
+\subsubsection{访存接口（\texttt{mem\_interface.v}）}
+
+\begin{table}[H]
+\centering
+\caption{mem\_interface 输出及来源}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\hline
+输出 & 来源 \\
+\hline
+\texttt{mem\_address} & \texttt{= alu\_result}（有效地址 = rs1 + 符号扩展 imm） \\
+\texttt{mem\_write\_data} & \texttt{= rd2}（rs2 的值） \\
+\texttt{mem\_write\_enable} & \texttt{= mem\_write}（controller 的 sw 信号） \\
+\texttt{mem\_byte\_enable[3:0]} & \texttt{= 4'b1111}（基础 sw 四字节全写） \\
+\hline
+\end{tabularx}
+\end{table}
+
+纯连线（assign，无时钟）。DMEM 模型：
+
+\begin{itemize}
+  \item 读（组合）：\texttt{mem\_read\_data = dmem[mem\_address[9:2]]}（地址一变，读数据马上变）。
+  \item 写：\texttt{posedge clk} 且 \texttt{mem\_write\_enable} 时，\texttt{dmem[...] <= mem\_write\_data}。
+\end{itemize}
+
+\subsubsection{前递选择 \texttt{fwd\_mux.v}（流水线）}
+
+\begin{itemize}
+  \item \texttt{sel}（= hazard\_unit 的 fwdA/fwdB）：\textbf{00=orig（ID/EX 原值）｜01=EX/MEM 的 alu\_result｜10=MEM/WB 的 wb\_data}，default=orig。
+  \item 同一模块例化两份：\texttt{u\_fwdA}（sel=fwdA，orig=id\_ex\_rd1 $\to$ alu.a）、\texttt{u\_fwdB}（sel=fwdB，orig=id\_ex\_rd2 $\to$ alu.b）。
+  \item 规则：hazard\_unit 判“谁该被前递”（含 rd$\ne$0，x0 不参与、01 优先于 10）；load-use 不前递而 stall。
+\end{itemize}
+
+\subsubsection{验证}
+
+\textbf{方法}：用 Verilator + 自写 testbench：例化 DUT、给激励、\texttt{\#1} 等组合逻辑稳定（有时序的用 \texttt{tick: @(posedge clk); \#1;}），\texttt{chk(got,exp)} 用 \texttt{!==} 比较（连 X/Z 也抓），不等则 \texttt{\$fatal(1)}，等则打印 PASS。\textbf{预期值来源}：按接口契约手算，不是从实现反推。
+
+命令：\texttt{verilator --binary --timing -Wall -Wno-fatal}\\
+\texttt{--top-module tb\_regfile regfile.v tb\_regfile.sv}。
+
+\begin{table}[H]
+\centering
+\caption{tb\_regfile 用例（83 条 PASS）}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}c l X X@{}}
+\hline
+\# & 目的 & 用例 & 预期 \\
+\hline
+T1 & 初始读 & a1=0 / a1=5 & 0 / 0 \\
+T2 & 正常写 & we=1,a3=1,wd3=1 $\to$ tick $\to$ 读 x1 & 1 \\
+T3 & x0 写保护 & a3=0 写 FFFFFFFF & 读 x0 仍 0 \\
+T4 & WE=0 不写 & we=0 写 x2 & 读 x2=0 \\
+T5 & 写等上升沿 & tick 前读=0，tick 后=2 & 0 $\to$ 2 \\
+T6 & 两个读口 & a1=2,a2=3 & 2 / 4 \\
+T7 & 覆盖写 & x1 1 $\to$ 4 & 4 \\
+T8 & 异步 RST & rst=1 \#1 不 tick & 立刻 0 \\
+T9 & 全 32 地址遍历 & 每地址写唯一值后读 & 一致（31 条） \\
+T10 & 32 位花样 & DEADBEEF / 80000000 / FFFFFFFF / 55555555 & 读回相同 \\
+T11 & 双读同地址 & a1=a2=5 & rd1=rd2 \\
+T12 & RST 全清 & 复位后遍历 32 个 & 全 0（32 条） \\
+T13 & 写不波及邻居 & 写 x10，读 x9 & x9 不变 \\
+\hline
+\end{tabularx}
+\end{table}
+
+其它 tb：\texttt{tb\_result\_mux} 19 PASS（4 选择码 + 12 花样 + 3 跟随）；\texttt{tb\_mem\_interface} 5 PASS；\texttt{tb\_fwd\_mux} 16 PASS（4 基础 + 12 花样）。结果全部 PASS，log 存 \texttt{docs/evidence/*\_test.log}，可复现。
+
+\subsubsection{调试经过与已知问题}
+
+\begin{itemize}
+  \item 早期用 1/2/4 小数值只测了功能点 $\to$ 补 32 位边界/花样向量（T9--T13）。
+  \item 写后立即读会读旧值 $\to$ 非阻塞赋值需 \verb|#1| 落定后再 chk。
+  \item x0 特判：读 \verb|a1==0 ? 0|、写 \verb|a3!=0| 才写。
+  \item 位宽字面量写 \verb|5'd0| / \verb|32'd0|，避免 width warning。
+  \item （Logisim 阶段）曾把每只寄存器 WE 接同一根 we 线 $\to$ 一写全写；改 5$\to$32 decoder 的 we1..we31。
+  \item 已知问题：无。
+\end{itemize}
+
+\subsubsection{AI 使用说明}
+
+（按全组模板填）使用了 AI 助手（工具：\underline{\hspace{2cm}}）于：概念讲解（Verilog/流水线基础）、代码框架草稿、检查位宽/语法；所有内容本人逐行理解、亲手输入并仿真验证。
