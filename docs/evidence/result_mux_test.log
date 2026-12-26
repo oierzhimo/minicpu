@@ -1,0 +1,24 @@
+PASS 00 alu_result = 00000001
+PASS 01 mem_read_data = 00000002
+PASS 10 pc_plus4 = 00000004
+PASS 11 default 0 = 00000000
+PASS 32b alu_result = deadbeef
+PASS 32b mem_read_data = 21524110
+PASS 32b pc_plus4 = 7b081b4a
+PASS 32b alu_result = 80000000
+PASS 32b mem_read_data = 7fffffff
+PASS 32b pc_plus4 = 25a5a5a5
+PASS 32b alu_result = ffffffff
+PASS 32b mem_read_data = 00000000
+PASS 32b pc_plus4 = 5a5a5a5a
+PASS 32b alu_result = 55555555
+PASS 32b mem_read_data = aaaaaaaa
+PASS 32b pc_plus4 = f0f0f0f0
+PASS follows input change = 00000007
+PASS follows mem_read_data = 12345678
+PASS follows pc_plus4 = 87654321
+ALL RESULT_MUX TESTS PASS
+- tb_result_mux.sv:50: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 19ns; walltime 0.006 s; speed 2.184 us/s
+- Verilator: cpu 0.009 s on 1 threads; alloced 249 MB

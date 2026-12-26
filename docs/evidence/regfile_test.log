@@ -1,0 +1,88 @@
+PASS T1 rd1 x0 = 00000000
+PASS T1 rd1 x5 (init 0) = 00000000
+PASS T2 x1 = 1 = 00000001
+PASS T3 x0 stays 0 = 00000000
+PASS T4 WE=0 no write = 00000000
+PASS T5 before tick: old value = 00000000
+PASS T5 after tick: new value = 00000002
+PASS T6 rd1 = x2 = 00000002
+PASS T6 rd2 = x3 = 00000004
+PASS T7 x1 overwrite 4 = 00000004
+PASS T8 RST immediate = 00000000
+PASS T8 all cleared after RST = 00000000
+PASS T9 all-reg addresses = a5000001
+PASS T9 all-reg addresses = a5000002
+PASS T9 all-reg addresses = a5000003
+PASS T9 all-reg addresses = a5000004
+PASS T9 all-reg addresses = a5000005
+PASS T9 all-reg addresses = a5000006
+PASS T9 all-reg addresses = a5000007
+PASS T9 all-reg addresses = a5000008
+PASS T9 all-reg addresses = a5000009
+PASS T9 all-reg addresses = a500000a
+PASS T9 all-reg addresses = a500000b
+PASS T9 all-reg addresses = a500000c
+PASS T9 all-reg addresses = a500000d
+PASS T9 all-reg addresses = a500000e
+PASS T9 all-reg addresses = a500000f
+PASS T9 all-reg addresses = a5000010
+PASS T9 all-reg addresses = a5000011
+PASS T9 all-reg addresses = a5000012
+PASS T9 all-reg addresses = a5000013
+PASS T9 all-reg addresses = a5000014
+PASS T9 all-reg addresses = a5000015
+PASS T9 all-reg addresses = a5000016
+PASS T9 all-reg addresses = a5000017
+PASS T9 all-reg addresses = a5000018
+PASS T9 all-reg addresses = a5000019
+PASS T9 all-reg addresses = a500001a
+PASS T9 all-reg addresses = a500001b
+PASS T9 all-reg addresses = a500001c
+PASS T9 all-reg addresses = a500001d
+PASS T9 all-reg addresses = a500001e
+PASS T9 all-reg addresses = a500001f
+PASS T10 DEADBEEF = deadbeef
+PASS T10 80000000 = 80000000
+PASS T10 FFFFFFFF = ffffffff
+PASS T10 55555555 = 55555555
+PASS T11 rd1 same = deadbeef
+PASS T11 rd2 same = deadbeef
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T12 all clear = 00000000
+PASS T13 neighbor x9 untouched = 00000000
+PASS T13 x10 written = 12345678
+ALL REGFILE TESTS PASS
+- tb_regfile.sv:96: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 500ns; walltime 0.008 s; speed 47.321 us/s
+- Verilator: cpu 0.011 s on 1 threads; alloced 249 MB
