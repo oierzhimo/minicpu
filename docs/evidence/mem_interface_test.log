@@ -1,0 +1,11 @@
+PASS mem_address = alu_result = 00000040
+PASS mem_write_data = rd2 = 12345678
+PASS mem_write_enable = 1 = 00000001
+PASS mem_byte_enable = 1111 = 0000000f
+PASS mem_write_enable = 0 (mem_write=0) = 00000000
+PASS mem_address follows alu_result = 00000080
+ALL MEM_INTERFACE TESTS PASS
+- tb_mem_interface.sv:31: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 3ns; walltime 0.009 s; speed 259.014 ns/s
+- Verilator: cpu 0.012 s on 1 threads; alloced 249 MB

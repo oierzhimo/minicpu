@@ -1,0 +1,21 @@
+PASS 00 orig = 00000001
+PASS 01 ex_mem = 00000002
+PASS 10 mem_wb = 00000004
+PASS 11 default orig = 00000001
+PASS 32b orig = deadbeef
+PASS 32b ex_mem = 21524110
+PASS 32b mem_wb = 7b081b4a
+PASS 32b orig = 80000000
+PASS 32b ex_mem = 7fffffff
+PASS 32b mem_wb = 25a5a5a5
+PASS 32b orig = ffffffff
+PASS 32b ex_mem = 00000000
+PASS 32b mem_wb = 5a5a5a5a
+PASS 32b orig = 55555555
+PASS 32b ex_mem = aaaaaaaa
+PASS 32b mem_wb = f0f0f0f0
+ALL FWD_MUX TESTS PASS
+- tb_fwd_mux.sv:37: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 16ns; walltime 0.009 s; speed 1.306 us/s
+- Verilator: cpu 0.012 s on 1 threads; alloced 249 MB
