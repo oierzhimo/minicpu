@@ -58,31 +58,51 @@
 
 写法：\verb|always @(*)| + \verb|case(result_src)|（纯组合，4 个分支都有值，default 防 latch）。
 
-\subsubsection{访存接口（\texttt{mem\_interface.v}）}
+% ===== report_section_zxy.tex —— 0.1.4 字节/半字访存（周翔宇 / zxy）=====
+% 用法：接在 report_section_zxy.tex 的 0.1.3 之后。
+% 整段用 sloppypar 包住，避免长英文标识符造成 Overfull \hbox（右边被切掉）。
 
-\begin{table}[H]
-\centering
-\caption{mem\_interface 输出及来源}
-\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\textwidth}{@{}l X@{}}
-\hline
-输出 & 来源 \\
-\hline
-\texttt{mem\_address} & \texttt{= alu\_result}（有效地址 = rs1 + 符号扩展 imm） \\
-\texttt{mem\_write\_data} & \texttt{= rd2}（rs2 的值） \\
-\texttt{mem\_write\_enable} & \texttt{= mem\_write}（controller 的 sw 信号） \\
-\texttt{mem\_byte\_enable[3:0]} & \texttt{= 4'b1111}（基础 sw 四字节全写） \\
-\hline
-\end{tabularx}
-\end{table}
+\begin{sloppypar}
 
-纯连线（assign，无时钟）。DMEM 模型：
+\subsubsection{字节/半字访存}
 
-\begin{itemize}
-  \item 读（组合）：\texttt{mem\_read\_data = dmem[mem\_address[9:2]]}（地址一变，读数据马上变）。
-  \item 写：\texttt{posedge clk} 且 \texttt{mem\_write\_enable} 时，\texttt{dmem[...] <= mem\_write\_data}。
-\end{itemize}
+本轮把访存从整字（lw / sw）扩展到字节和半字：支持 lb、lh、lbu、lhu、sb、sh。
+funct3 的合法编码为 000 = LB、001 = LH、010 = LW、100 = LBU、101 = LHU；
+store 侧 000 = SB、001 = SH、010 = SW。
+
+\paragraph{load\_ext 模块。}
+新增 \texttt{load\_ext.v}：输入 \texttt{mem\_read\_data[31:0]}、
+\texttt{addr\_lo[1:0]}、\texttt{funct3[2:0]}，输出 \texttt{load\_data[31:0]}。
+先取字节通道 \texttt{shifted = mem\_read\_data >> \{addr\_lo, 3'b000\}}，令
+\texttt{b = shifted[7:0]}；半字用
+\texttt{h = addr\_lo[1] ? mem\_read\_data[31:16] : mem\_read\_data[15:0]} 选择。
+再按 funct3 做符号扩展或零扩展：LB 为 \texttt{\{\{24\{b[7]\}\}, b\}}，
+LH 为 \texttt{\{\{16\{h[15]\}\}, h\}}，LBU 为 \texttt{\{24'b0, b\}}，
+LHU 为 \texttt{\{16'b0, h\}}，LW 为 \texttt{mem\_read\_data}；
+\texttt{default} 也取 \texttt{mem\_read\_data}（所有分支都赋值，避免推 latch）。
+
+\paragraph{\texttt{mem\_interface.v} v3。}
+新增 \texttt{input [2:0] funct3}。\texttt{mem\_byte\_enable} 按 funct3 生成：
+000 $\to$ \texttt{4'b0001 << a\_lo}，001 $\to$ \texttt{4'b0011 << a\_lo}，
+其它 $\to$ \texttt{4'b1111}。写数据挪到目标字节通道：
+\texttt{mem\_write\_data = rd2 << \{a\_lo, 3'b000\}}。
+
+\paragraph{流水线配套。}
+\texttt{pipeline\_regs} 的 ID/EX、EX/MEM 增加 \texttt{funct3[2:0]}；
+\texttt{cpu\_top} 例化 \texttt{load\_ext}，\texttt{result\_mux} 的
+\texttt{mem\_read\_data} 入口改为 \texttt{load\_data}；\texttt{controller} 的
+LOAD/STORE 译码对所有 funct3 生效；\texttt{hazard\_unit} 的
+\texttt{id\_ex\_is\_load} 对 lb/lh/lbu/lhu 也要为 1。
+
+\paragraph{验证。}
+\texttt{tb\_load\_ext} 15 条、\texttt{tb\_mem\_interface} v3 18 条、
+\texttt{tb\_mem\_subsystem} 19 条（端到端）全部 PASS。测试字 \texttt{0x80FF7F01}
+的四个 byte 为 0x01/0x7F/0xFF/0x80（正负边界各半），两个 half 为
+0x7F01/0x80FF（一正一负）；另补 \texttt{0x00007FFF} 正半字用例。
+日志见 \texttt{docs/evidence/} 下的 load\_ext\_test.log、mem\_interface\_v3\_test.log、
+mem\_subsystem\_test.log。
+
+\end{sloppypar}
 
 \subsubsection{前递选择 \texttt{fwd\_mux.v}（流水线）}
 
