@@ -1,0 +1,31 @@
+PASS T1 add = 00000038
+PASS T1 add zero = 00000000
+PASS T2 add = 00000000
+PASS T2 add zero = 00000001
+PASS T3 add = 80000000
+PASS T3 add zero = 00000000
+PASS T4 sub = 0000002e
+PASS T4 sub zero = 00000000
+PASS T5 sub = 00000000
+PASS T5 sub zero = 00000001
+PASS T6 sub = fffffff2
+PASS T6 sub zero = 00000000
+PASS T7 and = 00000001
+PASS T7 and zero = 00000000
+PASS T8 or = 00000037
+PASS T8 or zero = 00000000
+PASS T9 or = fffffffb
+PASS T9 or zero = 00000000
+PASS T10 slt = 00000001
+PASS T10 slt zero = 00000000
+PASS T11 slt = 00000000
+PASS T11 slt zero = 00000001
+PASS T12 slt = 00000001
+PASS T12 slt zero = 00000000
+PASS T13 default = 00000000
+PASS T13 default zero = 00000001
+ALL ALU TESTS PASS
+- tb/tb_alu.sv:83: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 13ns; walltime 0.001 s; speed 8.712 us/s
+- Verilator: cpu 0.001 s on 1 threads; alloced 185 MB
