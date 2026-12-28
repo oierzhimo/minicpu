@@ -1,0 +1,16 @@
+PASS LBU a0 = 00000001
+PASS LBU a1 = 0000007f
+PASS LBU a2 = 000000ff
+PASS LBU a3 = 00000080
+PASS LH  a0 = 00007f01
+PASS LH  a2 sign = ffff80ff
+PASS LHU a0 = 00007f01
+PASS LHU a2 = 000080ff
+PASS LW = 80ff7f01
+PASS LH  +7FFF = 00007fff
+PASS LHU +7FFF = 00007fff
+ALL LOAD_EXT TESTS PASS
+- tbs/tb_load_ext.sv:43: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 11ps; walltime 0.007 s; speed 1.045 ns/s
+- Verilator: cpu 0.011 s on 1 threads; alloced 249 MB

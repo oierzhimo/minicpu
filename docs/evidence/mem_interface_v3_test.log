@@ -1,0 +1,23 @@
+PASS T1 mem_address = 00000040
+PASS T1 sw data = deadbeef
+PASS T1 mem_write_enable = 00000001
+PASS T1 sw byte_enable=1111 = 0000000f
+PASS T2 sb a0 data = 11223344
+PASS T2 sb a0 be = 00000001
+PASS T3 sb a1 data = 22334400
+PASS T3 sb a1 be = 00000002
+PASS T4 sb a2 data = 33440000
+PASS T4 sb a2 be = 00000004
+PASS T5 sb a3 data = 44000000
+PASS T5 sb a3 be = 00000008
+PASS T6 sh a0 data = 11223344
+PASS T6 sh a0 be = 00000003
+PASS T7 sh a2 data = 33440000
+PASS T7 sh a2 be = 0000000c
+PASS T8 mem_write_enable=0 = 00000000
+PASS T8 pass-through address = 00000044
+ALL MEM_INTERFACE V3 TESTS PASS
+- tbs/tb_mem_interface.sv:57: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 8ns; walltime 0.008 s; speed 710.902 ns/s
+- Verilator: cpu 0.011 s on 1 threads; alloced 249 MB
