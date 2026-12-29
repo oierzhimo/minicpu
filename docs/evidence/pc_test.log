@@ -1,0 +1,21 @@
+PASS T1 pc=0 = 00000000
+PASS T1 pc_plus4 = 00000004
+PASS T2 pc_out=0x04 = 00000004
+PASS T2 pc_out=0x08 = 00000008
+PASS T2 pc_out=0x0C = 0000000c
+PASS T3 pc_out=0x0C = 0000000c
+PASS T3 pc_out=0x0C = 0000000c
+PASS T3 pc_out=0x10 = 00000010
+PASS T4 pc_src=1 pc_out = 0000010c
+PASS T4 pc_src=1 pc_plus4 = 00000110
+PASS T5 pc_src=1 stall=1 pc_out = 00000040
+PASS T5 pc_src=1 stall=1 pc_plus4 = 00000044
+PASS T5 pc_src=0 stall=0 pc_out = 00000044
+PASS T5 pc_src=0 stall=0 pc_plus4 = 00000048
+PASS T6 arync reset pc_out = 00000000
+PASS T6 arync reset pc_plus4 = 00000004
+ALL PC TESTS PASS
+- tb/tb_pc.sv:70: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 90ns; walltime 0.001 s; speed 55.904 us/s
+- Verilator: cpu 0.002 s on 1 threads; alloced 185 MB
