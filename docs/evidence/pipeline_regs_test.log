@@ -1,0 +1,35 @@
+PASS T1 IF/ID pc rst = 00000000
+PASS T1 IF/ID inst rst = 00000000
+PASS T1 ID/EX pc rst = 00000000
+PASS T1 EX/MEM alu rst = 00000000
+PASS T1 MEM/WB wb rst = 00000000
+PASS T2 IF/ID latch pc = 00000004
+PASS T2 IF/ID latch inst = 03300913
+PASS T2 IF/ID stall holds pc = 00000004
+PASS T2 IF/ID stall holds inst = 03300913
+PASS T2 IF/ID flush clears pc = 00000000
+PASS T2 IF/ID flush clears inst = 00000000
+PASS T3 ID/EX pc = 00000020
+PASS T3 ID/EX rd1 = 00000033
+PASS T3 ID/EX rd2 = deadbeef
+PASS T3 ID/EX imm = fffffff6
+PASS T3 ID/EX regs+funct3 = 0002532a
+PASS T3 ID/EX ctrl = 00000697
+PASS T3 ID/EX stall is synchronous = 00000001
+PASS T3 ID/EX stall bubble clears ctrl = 00000000
+PASS T3 ID/EX stall bubble clears rd+funct3 = 00000000
+PASS T3 ID/EX reload before flush = 00000001
+PASS T3 ID/EX flush clears ctrl = 00000000
+PASS T4 EX/MEM alu_result = 00000040
+PASS T4 EX/MEM rd2 = 12345678
+PASS T4 EX/MEM pc_plus4 = 0000010c
+PASS T4 EX/MEM ctrl+funct3 = 0000051e
+PASS T5 MEM/WB wb_data = cafebabe
+PASS T5 MEM/WB rd+rw = 0000001f
+PASS T6 async rst EX/MEM = 00000000
+PASS T6 async rst MEM/WB = 00000000
+ALL PIPELINE_REGS TESTS PASS
+- tb/tb_pipeline_regs.sv:191: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 100ns; walltime 0.001 s; speed 83.440 us/s
+- Verilator: cpu 0.001 s on 1 threads; alloced 185 MB
