@@ -1,0 +1,57 @@
+make: 进入目录“/home/zhimo/si100b/minicpu”
+[INFO] Running full RV32IM 5-stage pipeline test (self-designed MDU)
+verilator --binary --timing -Wall -Wno-UNUSEDSIGNAL -Mdir /tmp/minicpu_build/rv32im --top-module tb_rv32im rtl/cpu_top.v rtl/pc.v rtl/alu.v rtl/mdu.v rtl/pipeline_regs.v rtl/regfile.v rtl/fwd_mux.v rtl/mem_interface.v rtl/load_ext.v rtl/result_mux.v tb/stubs/controller.v tb/stubs/immgen.v tb/stubs/hazard_unit.v tb/tb_rv32im.sv
+make[1]: 进入目录“/tmp/minicpu_build/rv32im”
+make[1]: 对“default”无需做任何事。
+make[1]: 离开目录“/tmp/minicpu_build/rv32im”
+- V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
+- Verilator: Built from 0.000 MB sources in 0 modules, into 0.000 MB in 0 C++ files needing 0.000 MB
+- Verilator: Walltime 0.012 s (elab=0.000, cvt=0.000, bld=0.010); cpu 0.000 s on 1 threads; alloced 7.004 MB
+/tmp/minicpu_build/rv32im/Vtb_rv32im
+=== RV32IM 5-Stage Pipeline Summary ===
+Program words: 113 | Total cycles: 856 | Forwarding cycles: 55 | Load-Use stalls: 5 | MDU stall cycles: 697 | Flushes: 12
+
+=== RV32IM DMEM Verification (35 Words) ===
+PASS [0x00] = 12345678  (LUI + ADDI)
+PASS [0x04] = 0000200c  (AUIPC)
+PASS [0x08] = edcba987  (XOR)
+PASS [0x0c] = 12345687  (XORI)
+PASS [0x10] = 00000001  (SLTU (7 <u 0xFFFFFFFF))
+PASS [0x14] = 00000000  (SLTIU (0xFFFFFFF9 <u 5))
+PASS [0x18] = 23456780  (SLLI)
+PASS [0x1c] = 08000000  (SRLI (logical))
+PASS [0x20] = f8000000  (SRAI (arithmetic))
+PASS [0x24] = ff800000  (SRA (reg shift))
+PASS [0x28] = 8001558a  (SB + SH merged word)
+PASS [0x2c] = ffffff8a  (LB sign-ext + Load-Use)
+PASS [0x30] = 0000008a  (LBU zero-ext)
+PASS [0x34] = ffff8001  (LH sign-ext)
+PASS [0x38] = 00008001  (LHU zero-ext)
+PASS [0x3c] = 0000003f  (All 6 branches + flush wrong-path DIV)
+PASS [0x40] = 000000fc  (JALR link addr + LSB clear)
+PASS [0x44] = ffffffcf  (MUL (-7 * 7 = -49))
+PASS [0x48] = 40000000  (MULH (INT_MIN * INT_MIN))
+PASS [0x4c] = 80000000  (MULHSU (INT_MIN * UINT_MAX))
+PASS [0x50] = fffffffe  (MULHU (UINT_MAX * UINT_MAX))
+PASS [0x54] = fffffffe  (DIV (-7 / 3 = -2))
+PASS [0x58] = ffffffff  (REM (-7 % 3 = -1))
+PASS [0x5c] = ffffffff  (DIV by zero -> -1)
+PASS [0x60] = fffffff9  (REM by zero -> dividend)
+PASS [0x64] = 80000000  (DIV INT_MIN/-1 overflow)
+PASS [0x68] = 00000000  (REM INT_MIN/-1 overflow)
+PASS [0x6c] = 00000000  (DIVU 0x80000000/UINT_MAX)
+PASS [0x70] = 80000000  (REMU 0x80000000/UINT_MAX)
+PASS [0x74] = 00000010  (Back-to-back MUL->DIV forward (49/3=16))
+PASS [0x78] = ffffff6d  (Load-Use LW->MUL (-49*3=-147))
+PASS [0x7c] = 00000062  (ADDI drained during MUL->ADD (77+21=98))
+PASS [0x80] = 000013b0  (Loop 7! = 5040 (MUL+BLT))
+PASS [0x84] = 00000183  (DIVU 5040 / 13 = 387)
+PASS [0x88] = 00000009  (REMU 5040 % 13 = 9)
+
+Result: 35/35 RV32IM DMEM words matched.
+ALL RV32IM 5-STAGE PIPELINE TESTS PASS
+- tb/tb_rv32im.sv:404: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 9us; walltime 0.001 s; speed 8.480 ms/s
+- Verilator: cpu 0.001 s on 1 threads; alloced 185 MB
+make: 离开目录“/home/zhimo/si100b/minicpu”

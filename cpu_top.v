@@ -134,6 +134,7 @@ module cpu_top (
   id_ex_reg dx (
       .clk(clk),
       .rst(rst),
+      .hold(1'b0),
       .stall(stall),
       .flush(flush),
       .pc_in(dp),
@@ -146,11 +147,14 @@ module cpu_top (
       .funct3_in(di[14:12]),
       .reg_write_in(wr),
       .alu_src_in(src),
+      .alu_src_a_in(2'd0),
       .alu_ctrl_in(base_ctrl),
       .mem_write_in(st),
       .result_src_in(ld ? 2'd1 : (j || jr) ? 2'd2 : 2'd0),
       .branch_in(br),
       .jump_in(j || jr),
+      .jalr_in(1'b0),
+      .is_mdu_in(1'b0),
       .pc_out(xp),
       .rd1_out(xa),
       .rd2_out(xb),
@@ -161,11 +165,14 @@ module cpu_top (
       .funct3_out(xf),
       .reg_write_out(xwr),
       .alu_src_out(xsrc),
+      .alu_src_a_out(),
       .alu_ctrl_out(xc),
       .mem_write_out(xst),
       .result_src_out(xr),
       .branch_out(xbr),
-      .jump_out(xjump)
+      .jump_out(xjump),
+      .jalr_out(),
+      .is_mdu_out()
   );
   wire [1:0] fa = mwr && mrd != 0 && mrd == xs1 ? 1 : reg_write && rd == xs1 ? 2 : 0;
   wire [1:0] fb = mwr && mrd != 0 && mrd == xs2 ? 1 : reg_write && rd == xs2 ? 2 : 0;
@@ -216,6 +223,7 @@ module cpu_top (
   ex_mem_reg xm (
       .clk(clk),
       .rst(rst),
+      .flush(1'b0),
       .alu_result_in(y),
       .rd2_in(b),
       .rd_in(xrd),

@@ -17,7 +17,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for label,(old,new) in cases.items():
         assert src.count(old)==1
         dut.write_text(src.replace(old,new))
-        sp.run(['iverilog','-g2012','-s','tb','-o',sim,*sorted(Path('rtl').glob('*.v')),dut,'tb/tb_integration.sv'],check=True)
+        rtl_files = [p for p in sorted(Path('rtl').glob('*.v')) if p.name != 'cpu_top.v']
+        sp.run(['iverilog','-g2012','-s','tb','-o',sim,*rtl_files,dut,'tb/tb_integration.sv'],check=True)
         r=sp.run(['vvp',sim],capture_output=True,text=True,timeout=10)
         if not r.returncode or 'FAIL ' not in r.stdout:
             raise SystemExit(f'{label} not detected: {r.stdout} {r.stderr}')

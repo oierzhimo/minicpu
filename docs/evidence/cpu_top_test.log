@@ -1,0 +1,74 @@
+[INFO] Using controller=tb/stubs/controller.v immgen=tb/stubs/immgen.v hazard=tb/stubs/hazard_unit.v
+verilator --binary --timing -Wall -Wno-UNUSEDSIGNAL -Mdir /tmp/minicpu_build/cpu --top-module tb_cpu_top rtl/cpu_top.v rtl/pc.v rtl/alu.v rtl/pipeline_regs.v rtl/regfile.v rtl/fwd_mux.v rtl/mem_interface.v rtl/load_ext.v rtl/result_mux.v tb/stubs/controller.v tb/stubs/immgen.v tb/stubs/hazard_unit.v tb/tb_cpu_top.sv
+make[1]: 进入目录“/tmp/minicpu_build/cpu”
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated.o /usr/share/verilator/include/verilated.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_timing.o /usr/share/verilator/include/verilated_timing.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_threads.o /usr/share/verilator/include/verilated_threads.cpp
+python3 /usr/share/verilator/bin/verilator_includer -DVL_INCLUDE_OPT=include Vtb_cpu_top.cpp Vtb_cpu_top___024root__DepSet_h5b3818c4__0.cpp Vtb_cpu_top___024root__DepSet_h3df69cba__0.cpp Vtb_cpu_top__main.cpp Vtb_cpu_top__ConstPool_0.cpp Vtb_cpu_top___024root__Slow.cpp Vtb_cpu_top___024root__DepSet_h5b3818c4__0__Slow.cpp Vtb_cpu_top___024root__DepSet_h3df69cba__0__Slow.cpp Vtb_cpu_top__Syms.cpp > Vtb_cpu_top__ALL.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TIMING=1 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-shadow -Wno-sign-compare -Wno-tautological-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable    -DVL_TIME_CONTEXT   -fcoroutines -c -o Vtb_cpu_top__ALL.o Vtb_cpu_top__ALL.cpp
+echo "" > Vtb_cpu_top__ALL.verilator_deplist.tmp
+g++    verilated.o verilated_timing.o verilated_threads.o Vtb_cpu_top__ALL.a    -pthread -lpthread -latomic   -o Vtb_cpu_top
+rm Vtb_cpu_top__ALL.verilator_deplist.tmp
+make[1]: 离开目录“/tmp/minicpu_build/cpu”
+- V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
+- Verilator: Built from 0.346 MB sources in 17 modules, into 0.140 MB in 9 C++ files needing 0.001 MB
+- Verilator: Walltime 3.482 s (elab=0.002, cvt=0.010, bld=3.460); cpu 0.017 s on 1 threads; alloced 10.055 MB
+/tmp/minicpu_build/cpu/Vtb_cpu_top
+=== 5-Stage Pipeline Execution Trace (sample / hazard events) ===
+cyc=001 | IF_pc=004 ID_pc=000 EX_pc=000 | stall=0 flush=0 fwdA=00 fwdB=00 | WB(we=0 x00=00000000)
+cyc=002 | IF_pc=008 ID_pc=004 EX_pc=000 | stall=0 flush=0 fwdA=00 fwdB=00 | WB(we=0 x00=00000000)
+cyc=003 | IF_pc=00c ID_pc=008 EX_pc=004 | stall=0 flush=0 fwdA=00 fwdB=00 | WB(we=0 x00=00000000)
+cyc=004 | IF_pc=010 ID_pc=00c EX_pc=008 | stall=0 flush=0 fwdA=00 fwdB=00 | WB(we=1 x27=00000000)
+cyc=005 | IF_pc=014 ID_pc=010 EX_pc=00c | stall=0 flush=0 fwdA=00 fwdB=00 | WB(we=1 x18=00000033)
+cyc=006 | IF_pc=018 ID_pc=014 EX_pc=010 | stall=0 flush=0 fwdA=00 fwdB=00 | WB(we=1 x19=00000005)
+cyc=007 | IF_pc=01c ID_pc=018 EX_pc=014 | stall=0 flush=0 fwdA=00 fwdB=00 | WB(we=1 x09=00000001)
+cyc=008 | IF_pc=020 ID_pc=01c EX_pc=018 | stall=0 flush=0 fwdA=00 fwdB=00 | WB(we=1 x20=00000007)
+cyc=009 | IF_pc=024 ID_pc=020 EX_pc=01c | stall=0 flush=0 fwdA=00 fwdB=01 | WB(we=1 x21=fffffff9)
+cyc=010 | IF_pc=028 ID_pc=024 EX_pc=020 | stall=0 flush=0 fwdA=00 fwdB=01 | WB(we=1 x22=fffffeff)
+cyc=056 | IF_pc=0e0 ID_pc=0dc EX_pc=0d8 | stall=1 flush=0 fwdA=00 fwdB=00 | WB(we=1 x05=00000000)
+cyc=059 | IF_pc=0e8 ID_pc=0e4 EX_pc=0e0 | stall=1 flush=0 fwdA=00 fwdB=00 | WB(we=0 x00=00000000)
+cyc=063 | IF_pc=0f4 ID_pc=0f0 EX_pc=0ec | stall=0 flush=1 fwdA=00 fwdB=00 | WB(we=0 x04=00000064)
+cyc=071 | IF_pc=110 ID_pc=10c EX_pc=108 | stall=0 flush=1 fwdA=00 fwdB=00 | WB(we=1 x05=00000000)
+cyc=075 | IF_pc=11c ID_pc=118 EX_pc=114 | stall=0 flush=1 fwdA=00 fwdB=00 | WB(we=0 x00=00000000)
+
+=== Pipeline Summary ===
+Total cycles: 83 | Forwarding cycles: 27 | Load-Use stalls: 2 | Branch/Jump flushes: 3
+
+=== DMEM Verification (30 Official Words) ===
+PASS [0x00] = 00000029  (addi: 51 + (-10) = 41)
+PASS [0x04] = ffffffff  (addi: -1)
+PASS [0x08] = 00000400  (addi: imm 0x400 (funct7 trap))
+PASS [0x0c] = 00000000  (addi: -7 + 7 = 0)
+PASS [0x10] = fffffeff  (sw: -257)
+PASS [0x14] = 00000011  (sw: 17)
+PASS [0x18] = fffffffb  (sw: -5)
+PASS [0x1c] = 00000123  (sw: 0x123)
+PASS [0x20] = 00000038  (add: 51 + 5 = 56)
+PASS [0x24] = 00000000  (add: -7 + 7 = 0)
+PASS [0x28] = 0000002e  (sub: 51 - 5 = 46)
+PASS [0x2c] = fffffff2  (sub: -7 - 7 = -14)
+PASS [0x30] = 00000001  (and: 51 & 5 = 1)
+PASS [0x34] = 00000033  (and: 0xfffffeff & 51)
+PASS [0x38] = 00000003  (andi: 51 & 3 = 3)
+PASS [0x3c] = 000000ff  (andi: 0xfffffeff & 0x0ff)
+PASS [0x40] = 00000037  (or: 51 | 5 = 55)
+PASS [0x44] = fffffffb  (or: 51 | -7)
+PASS [0x48] = 00000335  (ori: 5 | 0x330)
+PASS [0x4c] = ffffffff  (ori: 0 | -1)
+PASS [0x50] = 00000001  (slt: -7 < 7)
+PASS [0x54] = 00000000  (slt: 7 < -7)
+PASS [0x58] = 00000001  (slti: -7 < 0)
+PASS [0x5c] = 00000000  (slti: 1 < 0)
+PASS [0x60] = fffffeff  (lw: from 0x10 (load-use))
+PASS [0x64] = fffffffb  (lw: from 0x18 (load-use))
+PASS [0x68] = 00000001  (bne: taken (flush))
+PASS [0x6c] = 00000000  (bne: not taken)
+PASS [0x70] = 0000010c  (jal: first link address)
+PASS [0x74] = 00000118  (jal: second link address)
+
+Result: 30/30 DMEM words matched.
+ALL CPU_TOP 5-STAGE PIPELINE TESTS PASS
+- tb/tb_cpu_top.sv:173: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 840ns; walltime 0.001 s; speed 1.077 ms/s
+- Verilator: cpu 0.001 s on 1 threads; alloced 185 MB
