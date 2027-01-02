@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """A small two-pass RV32IM assembler.
 
+Usage: python3 riscv_assembler.py input.s output.txt
+
 The code follows the simple, function-oriented style of T3.py: plain
 dictionaries and lists hold the intermediate program, and parsing, layout,
 encoding and output are split into short helper functions.
@@ -914,6 +916,32 @@ def parse_directive(state: dict, text: str, line_no: int) -> None:
     raise AssemblyError(f"unknown directive '{directive}'", line_no)
 
 
+def instruction_operands(mnemonic: str, text: str, line_no: int) -> list[str]:
+    """Accept OJ whitespace syntax without splitting the final expression."""
+    operands = split_operands(text, line_no)
+    if len(operands) != 1 or mnemonic in ("j", "jr", "call", "tail"):
+        return operands
+
+    # Keep the final offset, quoted literal or label expression intact.
+    if mnemonic == "jal":
+        if text.split(None, 1)[0].lower() not in REGISTERS:
+            return operands
+    if mnemonic == "jalr":
+        pair = text.split(None, 1)
+        if len(pair) == 2 and pair[1].split(None, 1)[0].lower() in REGISTERS:
+            return text.split(None, 2)
+        return pair
+    three = (
+        mnemonic in R_INSTRUCTIONS
+        or mnemonic in I_ARITH_INSTRUCTIONS
+        or mnemonic in SHIFT_INSTRUCTIONS
+        or mnemonic in BRANCH_INSTRUCTIONS
+        or mnemonic in CSR_INSTRUCTIONS
+        or mnemonic in ("bgt", "ble", "bgtu", "bleu", "sgt")
+    )
+    return text.split(None, 2 if three else 1)
+
+
 def parse_instruction(state: dict, text: str, line_no: int) -> None:
     """Record one instruction and its word size in the first pass."""
     program = state["program"]
@@ -922,7 +950,7 @@ def parse_instruction(state: dict, text: str, line_no: int) -> None:
     if state["section"] == ".bss":
         raise AssemblyError(f"instruction '{mnemonic}' is not allowed in .bss", line_no)
     operand_text = parts[1].strip() if len(parts) > 1 else ""
-    operands = split_operands(operand_text, line_no)
+    operands = instruction_operands(mnemonic, operand_text, line_no)
     words = instruction_size(mnemonic, operands, line_no, program["equates"])
     section = program["sections"][state["section"]]
     section["items"].append(
@@ -1602,10 +1630,9 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Assemble RV32IM assembly into a flat memory image."
     )
-    parser.add_argument(
-        "input", nargs="?", default="-", help="assembly source file (default: stdin)"
-    )
-    parser.add_argument("-o", "--output", help="output file (default: stdout)")
+    parser.add_argument("input", help="assembly source file or '-' for stdin")
+    parser.add_argument("output_path", nargs="?", help="output file or '-' for stdout")
+    parser.add_argument("-o", "--output", help="alternative output file argument")
     parser.add_argument(
         "-f",
         "--format",
@@ -1618,7 +1645,13 @@ def build_argument_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     """Command-line entry point; return 0 on success and 1 on an error."""
-    args = build_argument_parser().parse_args(argv)
+    parser = build_argument_parser()
+    args = parser.parse_args(argv)
+    if args.output_path is not None and args.output is not None:
+        parser.error("specify the output path only once")
+    target = args.output_path if args.output_path is not None else args.output
+    if target is None:
+        parser.error("missing output file")
     try:
         source, source_name = read_source(args.input)
     except (OSError, UnicodeError) as error:
@@ -1636,11 +1669,11 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 1
-    output_path = None if args.output in (None, "-") else args.output
+    output_path = None if target == "-" else target
     try:
         write_output(format_output(result["image"], args.format), output_path)
     except (OSError, UnicodeError) as error:
-        target = args.output or "<stdout>"
+        target = target if output_path is not None else "<stdout>"
         print(f"error: cannot write '{target}': {error}", file=sys.stderr)
         return 1
     return 0

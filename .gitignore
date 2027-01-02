@@ -29,3 +29,8 @@ Thumbs.db
 .vscode/
 .idea/
 obj_dir/
+
+# Integrated HDL builds
+/build/
+*.fst
+*.xdv
