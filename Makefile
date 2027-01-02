@@ -9,25 +9,30 @@ CTRL_SRC   := $(if $(wildcard rtl/controller.v),rtl/controller.v,tb/stubs/contro
 IMM_SRC    := $(if $(wildcard rtl/immgen.v),rtl/immgen.v,tb/stubs/immgen.v)
 HAZARD_SRC := $(if $(wildcard rtl/hazard_unit.v),rtl/hazard_unit.v,tb/stubs/hazard_unit.v)
 
-CPU_RTL := rtl/cpu_top.v rtl/pc.v rtl/alu.v rtl/pipeline_regs.v \
+CPU_RTL := rtl/cpu_top.v rtl/pc.v rtl/alu.v rtl/mdu.v rtl/pipeline_regs.v \
            rtl/regfile.v rtl/fwd_mux.v rtl/mem_interface.v rtl/load_ext.v rtl/result_mux.v \
            $(CTRL_SRC) $(IMM_SRC) $(HAZARD_SRC)
 
-.PHONY: all test test_unit test_cpu test_alu test_pc test_pipeline_regs test_zxy clean
+.PHONY: all test test_unit test_cpu test_rv32im test_alu test_mdu test_pc test_pipeline_regs test_zxy clean
 
 all: test
 
-test: test_unit test_cpu
+test: test_unit test_cpu test_rv32im
 	@echo "=========================================="
 	@echo "  ALL UNIT + FULL 5-STAGE CPU TESTS PASS  "
 	@echo "=========================================="
 
-test_unit: test_alu test_pc test_pipeline_regs test_zxy
+test_unit: test_alu test_mdu test_pc test_pipeline_regs test_zxy
 
 test_alu:
 	@mkdir -p $(BUILD_DIR)/alu
 	$(VERILATOR) $(VSTRICT) -Mdir $(BUILD_DIR)/alu --top-module tb_alu rtl/alu.v tb/tb_alu.sv
 	$(BUILD_DIR)/alu/Vtb_alu
+
+test_mdu:
+	@mkdir -p $(BUILD_DIR)/mdu
+	$(VERILATOR) $(VSTRICT) -Mdir $(BUILD_DIR)/mdu --top-module tb_mdu rtl/mdu.v tb/tb_mdu.sv
+	$(BUILD_DIR)/mdu/Vtb_mdu
 
 test_pc:
 	@mkdir -p $(BUILD_DIR)/pc
@@ -57,6 +62,12 @@ test_cpu:
 	@echo "[INFO] Using controller=$(CTRL_SRC) immgen=$(IMM_SRC) hazard=$(HAZARD_SRC)"
 	$(VERILATOR) $(VSTRICT) -Wno-UNUSEDSIGNAL -Mdir $(BUILD_DIR)/cpu --top-module tb_cpu_top $(CPU_RTL) tb/tb_cpu_top.sv
 	$(BUILD_DIR)/cpu/Vtb_cpu_top
+
+test_rv32im:
+	@mkdir -p $(BUILD_DIR)/rv32im
+	@echo "[INFO] Running full RV32IM 5-stage pipeline test (self-designed MDU)"
+	$(VERILATOR) $(VSTRICT) -Wno-UNUSEDSIGNAL -Mdir $(BUILD_DIR)/rv32im --top-module tb_rv32im $(CPU_RTL) tb/tb_rv32im.sv
+	$(BUILD_DIR)/rv32im/Vtb_rv32im
 
 clean:
 	rm -rf $(BUILD_DIR) obj_dir

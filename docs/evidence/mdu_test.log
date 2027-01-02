@@ -1,0 +1,58 @@
+make: 进入目录“/home/zhimo/si100b/minicpu”
+verilator --binary --timing -Wall -Mdir /tmp/minicpu_build/mdu --top-module tb_mdu rtl/mdu.v tb/tb_mdu.sv
+make[1]: 进入目录“/tmp/minicpu_build/mdu”
+make[1]: 对“default”无需做任何事。
+make[1]: 离开目录“/tmp/minicpu_build/mdu”
+- V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
+- Verilator: Built from 0.000 MB sources in 0 modules, into 0.000 MB in 0 C++ files needing 0.000 MB
+- Verilator: Walltime 0.010 s (elab=0.000, cvt=0.000, bld=0.009); cpu 0.000 s on 1 threads; alloced 7.004 MB
+/tmp/minicpu_build/mdu/Vtb_mdu
+=== 1. Directed Multiplication Tests (Shift-AND-Add) ===
+PASS [MUL pos*pos (latch chk)] f3=000 a=00000033 b=00000005 => 000000ff (33 cyc)
+PASS [MUL neg*pos] f3=000 a=fffffff9 b=00000007 => ffffffcf (33 cyc)
+PASS [MUL neg*neg] f3=000 a=fffffff9 b=fffffffb => 00000023 (33 cyc)
+PASS [MUL INT_MIN*INT_MIN] f3=000 a=80000000 b=80000000 => 00000000 (33 cyc)
+PASS [MULH INT_MAX*INT_MAX] f3=001 a=7fffffff b=7fffffff => 3fffffff (33 cyc)
+PASS [MULH INT_MIN*INT_MIN] f3=001 a=80000000 b=80000000 => 40000000 (33 cyc)
+PASS [MULH INT_MIN*-1] f3=001 a=80000000 b=ffffffff => 00000000 (33 cyc)
+PASS [MULH INT_MIN*0] f3=001 a=80000000 b=00000000 => 00000000 (33 cyc)
+PASS [MULHSU -1*UINT_MAX] f3=010 a=ffffffff b=ffffffff => ffffffff (33 cyc)
+PASS [MULHSU INT_MIN*UINT_MAX] f3=010 a=80000000 b=ffffffff => 80000000 (33 cyc)
+PASS [MULHSU INT_MAX*UINT_MAX] f3=010 a=7fffffff b=ffffffff => 7ffffffe (33 cyc)
+PASS [MULHU UINT_MAX*UINT_MAX] f3=011 a=ffffffff b=ffffffff => fffffffe (33 cyc)
+=== 2. Directed Division/Remainder & RISC-V Corner Tests ===
+PASS [DIV +7/+3 (latch chk)] f3=100 a=00000007 b=00000003 => 00000002 (33 cyc)
+PASS [DIV -7/+3] f3=100 a=fffffff9 b=00000003 => fffffffe (33 cyc)
+PASS [DIV +7/-3] f3=100 a=00000007 b=fffffffd => fffffffe (33 cyc)
+PASS [DIV -7/-3] f3=100 a=fffffff9 b=fffffffd => 00000002 (33 cyc)
+PASS [REM -7/+3] f3=110 a=fffffff9 b=00000003 => ffffffff (33 cyc)
+PASS [REM +7/-3] f3=110 a=00000007 b=fffffffd => 00000001 (33 cyc)
+PASS [REM -7/-3] f3=110 a=fffffff9 b=fffffffd => ffffffff (33 cyc)
+PASS [DIV by zero] f3=100 a=00003039 b=00000000 => ffffffff (1 cyc)
+PASS [DIVU by zero] f3=101 a=80000000 b=00000000 => ffffffff (1 cyc)
+PASS [REM by zero] f3=110 a=ffffff9c b=00000000 => ffffff9c (1 cyc)
+PASS [REMU by zero] f3=111 a=deadbeef b=00000000 => deadbeef (1 cyc)
+PASS [DIV INT_MIN/-1 overflow] f3=100 a=80000000 b=ffffffff => 80000000 (1 cyc)
+PASS [REM INT_MIN/-1 overflow] f3=110 a=80000000 b=ffffffff => 00000000 (1 cyc)
+PASS [DIVU 0x80000000/UINTMAX] f3=101 a=80000000 b=ffffffff => 00000000 (33 cyc)
+PASS [REMU 0x80000000/UINTMAX] f3=111 a=80000000 b=ffffffff => 80000000 (33 cyc)
+PASS [DIV INT_MIN/1] f3=100 a=80000000 b=00000001 => 80000000 (33 cyc)
+PASS [DIV INT_MIN/-2] f3=100 a=80000000 b=fffffffe => 40000000 (33 cyc)
+PASS [REMU MSB=1 remainder] f3=111 a=80000000 b=80000001 => 80000000 (33 cyc)
+PASS [DIVU UINT_MAX/1] f3=101 a=ffffffff b=00000001 => ffffffff (33 cyc)
+PASS [DIVU UINT_MAX/UINT_MAX] f3=101 a=ffffffff b=ffffffff => 00000001 (33 cyc)
+=== 3. Pipeline Handshake Tests (Back-to-Back & Mid-Run Flush) ===
+PASS [B2B] back-to-back MUL -> DIV zero-bubble transition verified
+PASS [POST-FLUSH MULH] f3=001 a=80000000 b=7fffffff => c0000000 (33 cyc)
+PASS [FLUSH] mid-run flush & clean recovery verified
+=== 4. Exhaustive Corner Matrix (12x12 x 8 ops = 1152 cases) ===
+PASS [CORNER MATRIX] 1152/1152 corner cases matched
+=== 5. Randomized Differential Tests (2000 cases) ===
+PASS [RANDOM] 2000/2000 random cases matched
+Total checks passed: 3188
+ALL MDU TESTS PASS
+- tb/tb_mdu.sv:401: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 1ms; walltime 0.028 s; speed 39.302 ms/s
+- Verilator: cpu 0.028 s on 1 threads; alloced 185 MB
+make: 离开目录“/home/zhimo/si100b/minicpu”
