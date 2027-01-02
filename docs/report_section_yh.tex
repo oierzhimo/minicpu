@@ -1,0 +1,194 @@
+% SI100B miniCPU — yh 的报告片段。UTF-8，沿用组内 ctexart、tabularx、float。
+% 与主文件放在同一目录后，在正文中写 \input{report_section_yh}。
+% 版本说明：对应 rtl/controller_template.v、v3 模块化顶层和 OJ 双位置参数版汇编器。
+% 交稿前核对组内最终文件名。本文引用已有波形与测试结果，无需外部图片。
+\subsection{控制器与立即数生成（Controller，yh）}
+\label{sec:yh-controller}
+
+\subsubsection{从指令字段到控制信号}
+
+控制器在译码级回答三个问题：执行级使用哪些操作数，访存级是否写内存，写回级把哪个结果送往寄存器。以 \texttt{lw x1, 12(x2)} 和 \texttt{sw x1, 12(x2)} 为例，两条指令都计算 $R[2]+12$，但前者将读出的数据写入 \texttt{x1}，后者将 \texttt{x1} 的值送到存储器写端口。两者的地址计算相同，立即数的取位方式和写使能却不同。
+
+在 \texttt{rtl/controller\_template.v} 中，组合模块 \texttt{V3PipeDecoder} 先按指令的 $[6:0]$ 位区分大类，再利用 \texttt{funct3} 和必要的高位区分具体操作。模块 \texttt{V3PipeExtend} 根据译码器给出的 \texttt{Immsrc} 拼接立即数。两者输出随指令进入流水寄存器。表~\ref{tab:yh-decode} 列出基础指令经过顶层转换后的控制含义。
+
+\begin{table}[H]
+\centering\small
+\caption{基础指令的控制选择。写使能表示译码意图，实际写回还需排除零寄存器和被取消的指令。}
+\label{tab:yh-decode}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}lccclX@{}}
+\hline
+指令组 & ALU 的 B 端 & 写寄存器 & 写内存 & 写回源 & 执行级动作\\
+\hline
+R 型运算 & $R[rs2]$ & 1 & 0 & \texttt{00} & 按功能码运算\\
+I 型运算 & I 立即数 & 1 & 0 & \texttt{00} & 算术、逻辑或比较\\
+\texttt{lw} & I 立即数 & 1 & 0 & \texttt{01} & 基址加偏移\\
+\texttt{sw} & S 立即数 & 0 & 1 & --- & 基址加偏移\\
+\texttt{bne} & $R[rs2]$ & 0 & 0 & --- & 两值不等时跳转\\
+\texttt{jal} & J 立即数 & 1 & 0 & \texttt{10} & 无条件跳转\\
+\hline
+\end{tabularx}
+\end{table}
+
+\texttt{ALUsrcB} 选择寄存器或立即数。顶层将 \texttt{Load}、\texttt{Jal} 和 \texttt{Jalr} 转成两位写回选择码，\texttt{00}、\texttt{01}、\texttt{10} 依次选择 ALU 结果、扩展后的访存数据和当前指令的 $PC+4$。对 \texttt{sw}，ALU 的 B 端已经选用偏移量，因此还要把经过前递的第二个寄存器值单独送入 EX/MEM，作为待写数据。
+
+v3 沿用这组控制信号。字节、半字和字访问共享地址加法器，ID/EX 与 EX/MEM 另行传递三位 \texttt{funct3}。这样，当一条 \texttt{sb} 到达 MEM 时，即使 ID 已在译码 \texttt{lw}，写掩码也仍由该条 \texttt{sb} 的宽度和地址低位决定。
+
+\subsubsection{立即数重排与跳转基址}
+
+设 $i$ 是当前指令，表~\ref{tab:yh-imm} 中的 $\Vert$ 表示按从高到低的次序拼接。I、S、B、J 型在拼接后均按最高有效位 $i[31]$ 做符号扩展。U 型直接形成 32 位结果。
+
+\begin{table}[H]
+\centering\small
+\caption{立即数选择码及扩展前的位序}
+\label{tab:yh-imm}
+\begin{tabular}{@{}cll@{}}
+\hline
+\texttt{Immsrc} & 格式 & 拼接顺序\\
+\hline
+0 & I & $i[31:20]$\\
+1 & S & $i[31:25]\Vert i[11:7]$\\
+2 & B & $i[31]\Vert i[7]\Vert i[30:25]\Vert i[11:8]\Vert 0$\\
+3 & J & $i[31]\Vert i[19:12]\Vert i[20]\Vert i[30:21]\Vert 0$\\
+4 & U & $i[31:12]\Vert 0^{12}$\\
+\hline
+\end{tabular}
+\end{table}
+
+例如 \texttt{addi x6, x0, -5} 的立即数字段为 \texttt{ffb}，扩展后为 \texttt{fffffffb}。这里指令高七位属于立即数。若对它们执行与 R 型指令相同的功能码检查，就会误判负数。因此普通 I 型算术指令跳过这项检查，移位立即数指令仍检查高位编码。
+
+B 型和 J 型的最低位已补零。执行级直接将扩展结果加到该指令随流水线传递的 PC 上，无需再次左移。以 \texttt{jal} 为例，跳转目标为 $PC+\mathrm{imm}$，写回的链接地址则是 $PC+4$。二者都以执行该指令的 PC 为基准，不能取当拍取指级的 PC。
+
+\subsubsection{控制信号的时序验证}
+
+以下两组片段取自整机定向测试。测试平台直接构造指令字，下面用等价汇编表示。预期值由初始数据、指令语义和指令地址手算，再与写回端口及波形比对。表~\ref{tab:yh-stall} 记录首轮仿真中各上升沿到来前的信号，PC 均以十六进制字节地址表示。
+
+\begin{verbatim}
+# DMEM[1] = 0x7fff8000
+lhu  x8, 4(x0)        # PC = 0x148
+addi x9, x8, 1        # PC = 0x14c
+\end{verbatim}
+
+小端存储器中，地址 4 对应该字的低半字 \texttt{8000}。\texttt{lhu} 应零扩展出 \texttt{00008000}，所以紧随其后的加法应得到 \texttt{00008001}。译码级发现源寄存器 \texttt{x8} 正由 EX 中的加载指令产生，顶层冻结 PC 和 IF/ID，并向 ID/EX 插入一个气泡。加载指令仍向 MEM 推进。
+
+\begin{table}[H]
+\centering\small
+\caption{加载后立即使用的逐拍观测。前递选择 \texttt{10} 表示 MEM/WB。}
+\label{tab:yh-stall}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}rccccX@{}}
+\hline
+时间（ns） & IF & ID & EX & \texttt{stall} & 观测结果\\
+\hline
+865 & 150 & 14c & 148 & 1 & 检出对 \texttt{x8} 的依赖\\
+875 & 150 & 14c & 气泡 & 0 & PC 与 ID 保持一拍\\
+885 & 154 & 150 & 14c & 0 & A 端选 \texttt{10}，取得 \texttt{00008000}\\
+905 & 15c & 158 & 154 & 0 & \texttt{x9} 写回 \texttt{00008001}\\
+\hline
+\end{tabularx}
+\end{table}
+
+第二组测试让两条跳转分别越过一次内存写和一次寄存器写。进入片段前，\texttt{x5} 为 6，\texttt{x1} 为 \texttt{deadbeef}，地址 0 所在字为 \texttt{80ff7f01}。
+
+\begin{verbatim}
+bne x5, x0, taken     # 0x1a8
+sw  x1, 0(x0)         # 0x1ac
+taken: jal x6, done   # 0x1b0
+addi x1, x0, -1       # 0x1b4
+done:  fence          # 0x1b8
+\end{verbatim}
+
+在 1115\,ns 和 1145\,ns，EX 分别执行 \texttt{bne} 与 \texttt{jal}，两次均观察到 \texttt{flush=1}。首轮仅发生预期的 7 次存储，地址 0 的字和 \texttt{x1} 均保持原值。1165\,ns 时 \texttt{x6} 写回 \texttt{000001b4}，正好是跳转指令地址加 4。由此可分别检查错路径的写使能是否清除、跳转本身的写回是否保留。
+
+\subsubsection{联调中定位的编码冲突}
+
+分立 ALU 用四位控制码 4 表示有符号小于比较，仓库中五位译码器却用 4 表示异或、5 表示有符号小于比较。截取低四位无法消除这个冲突。模块化顶层因此把内部码 5 映射为基础 ALU 的 4，异或等扩展操作保留完整编码，交给扩展运算通路。
+
+在临时副本中把比较指令错误地接到码 5，\texttt{slt x4, x1, x0} 的写回值从预期的 1 变成 0。这里 \texttt{x1} 的最高位为 1，按有符号数解释应小于零。恢复映射后该项通过。另一次故障注入关闭加载停顿，PC 在 875\,ns 提前变为 \texttt{154}，与表~\ref{tab:yh-stall} 的 \texttt{150} 相差一条指令。
+
+整机测试在 v3 联调工程根目录使用 \texttt{make test} 运行 Verilator，使用 \texttt{make wave} 生成波形。33 轮共完成 50\,832 次检查，其中包含重复的逐拍检查。总装核与参考核共享译码和立即数模块，因此仅凭两套内核一致无法排除共同的译码错误。上面的手算结果与下节课程提供的预期机器码是另外两项核对依据。
+
+\subsection{两遍扫描汇编器（Assembler，yh）}
+\label{sec:yh-assembler}
+
+\subsubsection{从源文件到指令字}
+
+汇编器使用 Python 标准库，输入为汇编源文件，输出为文本形式的 32 位机器码。源文件中的标签可以被前面的指令引用。例如，读到 \texttt{bne} 时，目标标签可能还没有出现。为此，汇编器先确定每条指令占用的空间，再生成指令字。
+
+\begin{enumerate}
+\item \textbf{第一遍确定位置。} \texttt{parse\_program} 逐行处理注释和标签，把指令、操作数、源行号及段内偏移保存为中间记录。标签绑定到当前偏移，本身不占空间。同一行标签之后的指令继续解析。普通指令占 4 字节，伪指令按预计展开长度计入段大小。
+\item \textbf{布局与符号解析。} \texttt{layout\_program} 按各段大小与对齐要求确定段基址。标签地址等于段基址加段内偏移。这样，空行和注释不会改变跳转距离。
+\item \textbf{第二遍编码。} \texttt{encode\_program} 查询寄存器编号和指令编码表，解析表达式并检查范围，再按 R、I、S、B、U、J 六种格式放置字段。\texttt{.word} 直接写入给定的 32 位常量。最后将小端字节序列还原成字，每个字输出一行八位小写十六进制数，保留前导零。
+\end{enumerate}
+
+\subsubsection{访存编码与负立即数}
+
+以 \texttt{lw x1, 12(x2)} 为例，括号内的 \texttt{x2} 是基址寄存器，括号前的 12 是字节偏移。汇编器将其拆成 $rd=1$、$rs1=2$ 和 $\mathrm{imm}=12$。各字段互不重叠，因此可以用下式核算指令字：
+\[
+12\cdot 2^{20}+2\cdot 2^{15}+2\cdot 2^{12}+1\cdot 2^7+3
+=\mathtt{0x00c12083}.
+\]
+式中乘以 $2^{15}$ 的 2 对应基址寄存器，乘以 $2^{12}$ 的 2 对应 \texttt{lw} 的功能码。译码器从同一个字中取回 $i[31:20]=12$，与表~\ref{tab:yh-imm} 的 I 型规则一致。
+
+普通算术立即数和访存偏移必须落在 $[-2048,2047]$。汇编器先判断数值是否越界，再取低 12 位。例如 $-5$ 的补码为 $2^{12}-5=4091$，即 \texttt{ffb}。公开访存用例中的 \texttt{addi x6, x0, -5} 因此编码为 \texttt{ffb00313}。如果先截断再检查，越界的 2048 就会被误编码为 $-2048$。
+
+\subsubsection{标签回填与跨模块核对}
+
+课程公开用例 \texttt{03\_jump\_label.s} 同时包含条件分支和无条件跳转。两条指令都恰好越过一条指令，适合检查相对偏移的计算基址。
+
+\begin{table}[H]
+\centering\small
+\caption{公开用例中的标签地址与输出。地址和机器码均为十六进制。}
+\label{tab:yh-offset}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}cXccc@{}}
+\hline
+PC & 指令 & 目标 & 字节差 & 实测机器码\\
+\hline
+08 & \texttt{bne x5, x6, not\_equal} & 10 & 8 & \texttt{00629463}\\
+10 & \texttt{jal x1, done} & 18 & 8 & \texttt{008000ef}\\
+\hline
+\end{tabularx}
+\end{table}
+
+两条指令都按 $\Delta=\mathrm{target}-PC$ 计算偏移。若误用 $PC+4$，得到的偏移将是 4，程序会执行本应跳过的下一条指令。B 型将 $\Delta[4:1]$ 放在指令 $[11:8]$，因此第一条指令的该字段为 4。控制器按表~\ref{tab:yh-imm} 补回低位零后，得到正确的 8 字节偏移。本项目只使用 32 位指令，汇编器还检查目标的四字节对齐。
+
+\subsubsection{命令行适配与测试结果}
+
+原版命令行仅接受 \texttt{-o} 指定输出路径。课程评测把输入和输出作为两个位置参数传入，原版会在解析参数时退出。适配版接受这两个路径，同时保留 \texttt{-o} 选项。另一处问题出现在操作数切分：仅用逗号切分会将 \texttt{add x1 x2 x3} 当作一个操作数。适配版优先处理课程规定的逗号语法；没有顶层逗号时，再按指令所需的字段数切分空白，保留末尾的表达式和字符常量。
+
+\begin{table}[H]
+\centering\small
+\caption{自写输入的手算结果与适配版汇编器输出}
+\label{tab:yh-self}
+\begin{tabular}{@{}lll@{}}
+\hline
+输入 & 手算预期 & 实测输出\\
+\hline
+\texttt{add x1, x2, x3} & \texttt{003100b3} & \texttt{003100b3}\\
+\texttt{add x1 x2 x3} & \texttt{003100b3} & \texttt{003100b3}\\
+\texttt{lw x1, 12(x2)} & \texttt{00c12083} & \texttt{00c12083}\\
+\texttt{lw x1 12(x2)} & \texttt{00c12083} & \texttt{00c12083}\\
+\hline
+\end{tabular}
+\end{table}
+
+对照课程提供的 \texttt{.expected.txt} 文件，算术、访存偏移、跳转标签和标准注释四组分别有 10、9、7、73 行，共 99 行，适配版输出均与预期一致。另选 22 个样例，每例分别使用逗号、单空格、制表符和连续空格，88 次输出均与原版对应的逗号写法一致。这组比较验证输入兼容性，不能替代独立的机器码校验。
+
+复现时，将适配版 \texttt{riscv\_assembler.py} 与课程的 \texttt{tests} 目录放在同一级。在该目录下使用课程要求的 Python 3.12 环境执行以下命令。循环逐个比较原始文本，仅忽略换行符中的回车差异。
+\begin{small}
+\begin{verbatim}
+set -e
+for src in tests/*.s; do
+    uv run --no-project --python 3.12 \
+        riscv_assembler.py "$src" output.txt
+    diff --strip-trailing-cr \
+        "${src%.s}.expected.txt" output.txt
+done
+\end{verbatim}
+\end{small}
+
+上述结果取自本地测试，未覆盖隐藏评测。汇编器接受的部分扩展指令超出当前硬件支持范围，例如能生成 CSR 指令字，但模块化顶层没有相应的 CSR 执行通路。编写整机程序时需要按硬件支持的指令集选择助记符。
+
+\paragraph{资料与工具说明}
+这两节依据课程项目手册第 2.3、2.4、3.1 和 3.3 节、课程汇编器模板及公开用例、组内 v2 接口约定与 v3 增补、控制器源码和整机仿真记录整理。开发中使用 ChatGPT/Codex 辅助修改汇编器参数与操作数解析、检查译码接口、编写联调测试、分析波形及起草本节文字。各表的结果来自所述测试或手算，未将未运行的用例记为通过。

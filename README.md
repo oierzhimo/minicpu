@@ -95,3 +95,7 @@ python assembler/tests/run_tests.py
 python tests/check_dmem.py
 ```
 （自动调用 `logisim-evolution --toplevel-circuit testbench --tty table --save dmem.img cpu/miniCPU.circ` 并逐项比对期望值。）
+
+## HDL 整机联调
+
+在仓库根目录运行 `make test`。依赖、波形和源码打包见 [HDL.md](HDL.md)。
