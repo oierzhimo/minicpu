@@ -34,3 +34,4 @@ obj_dir/
 /build/
 *.fst
 *.xdv
+/MiniCPU_v3_integration.zip

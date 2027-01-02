@@ -17,7 +17,7 @@ TESTS = [
 
 def main() -> int:
     tests_dir = Path(__file__).resolve().parent
-    assembler = tests_dir.parent / "assembler.py"
+    assembler = tests_dir.parent / "riscv_assembler.py"
     if not assembler.exists():
         print(f"Assembler not found: {assembler}", file=sys.stderr)
         return 1
