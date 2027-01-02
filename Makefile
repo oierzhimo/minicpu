@@ -1,0 +1,62 @@
+# Makefile —— SI100B miniCPU (HDL 5-stage pipeline) 一键构建与自动化回归测试
+VERILATOR := verilator
+VFLAGS    := --binary --timing -Wall -Wno-fatal
+VSTRICT   := --binary --timing -Wall
+BUILD_DIR := /tmp/minicpu_build
+
+# 自动检测 yh 的模块是否已合入 rtl/；若尚未合入则自动回退到 tb/stubs/
+CTRL_SRC   := $(if $(wildcard rtl/controller.v),rtl/controller.v,tb/stubs/controller.v)
+IMM_SRC    := $(if $(wildcard rtl/immgen.v),rtl/immgen.v,tb/stubs/immgen.v)
+HAZARD_SRC := $(if $(wildcard rtl/hazard_unit.v),rtl/hazard_unit.v,tb/stubs/hazard_unit.v)
+
+CPU_RTL := rtl/cpu_top.v rtl/pc.v rtl/alu.v rtl/pipeline_regs.v \
+           rtl/regfile.v rtl/fwd_mux.v rtl/mem_interface.v rtl/load_ext.v rtl/result_mux.v \
+           $(CTRL_SRC) $(IMM_SRC) $(HAZARD_SRC)
+
+.PHONY: all test test_unit test_cpu test_alu test_pc test_pipeline_regs test_zxy clean
+
+all: test
+
+test: test_unit test_cpu
+	@echo "=========================================="
+	@echo "  ALL UNIT + FULL 5-STAGE CPU TESTS PASS  "
+	@echo "=========================================="
+
+test_unit: test_alu test_pc test_pipeline_regs test_zxy
+
+test_alu:
+	@mkdir -p $(BUILD_DIR)/alu
+	$(VERILATOR) $(VSTRICT) -Mdir $(BUILD_DIR)/alu --top-module tb_alu rtl/alu.v tb/tb_alu.sv
+	$(BUILD_DIR)/alu/Vtb_alu
+
+test_pc:
+	@mkdir -p $(BUILD_DIR)/pc
+	$(VERILATOR) $(VSTRICT) -Mdir $(BUILD_DIR)/pc --top-module tb_pc rtl/pc.v tb/tb_pc.sv
+	$(BUILD_DIR)/pc/Vtb_pc
+
+test_pipeline_regs:
+	@mkdir -p $(BUILD_DIR)/pregs
+	$(VERILATOR) $(VSTRICT) -Mdir $(BUILD_DIR)/pregs --top-module tb_pipeline_regs rtl/pipeline_regs.v tb/tb_pipeline_regs.sv
+	$(BUILD_DIR)/pregs/Vtb_pipeline_regs
+
+test_zxy:
+	@mkdir -p $(BUILD_DIR)/regfile $(BUILD_DIR)/result_mux $(BUILD_DIR)/fwd_mux $(BUILD_DIR)/load_ext $(BUILD_DIR)/mem_if
+	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD_DIR)/regfile --top-module tb_regfile rtl/regfile.v tb/tb_regfile.sv
+	$(BUILD_DIR)/regfile/Vtb_regfile
+	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD_DIR)/result_mux --top-module tb_result_mux rtl/result_mux.v tb/tb_result_mux.sv
+	$(BUILD_DIR)/result_mux/Vtb_result_mux
+	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD_DIR)/fwd_mux --top-module tb_fwd_mux rtl/fwd_mux.v tb/tb_fwd_mux.sv
+	$(BUILD_DIR)/fwd_mux/Vtb_fwd_mux
+	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD_DIR)/load_ext --top-module tb_load_ext rtl/load_ext.v tb/tb_load_ext.sv
+	$(BUILD_DIR)/load_ext/Vtb_load_ext
+	$(VERILATOR) $(VFLAGS) -Mdir $(BUILD_DIR)/mem_if --top-module tb_mem_interface rtl/mem_interface.v tb/tb_mem_interface.sv
+	$(BUILD_DIR)/mem_if/Vtb_mem_interface
+
+test_cpu:
+	@mkdir -p $(BUILD_DIR)/cpu
+	@echo "[INFO] Using controller=$(CTRL_SRC) immgen=$(IMM_SRC) hazard=$(HAZARD_SRC)"
+	$(VERILATOR) $(VSTRICT) -Wno-UNUSEDSIGNAL -Mdir $(BUILD_DIR)/cpu --top-module tb_cpu_top $(CPU_RTL) tb/tb_cpu_top.sv
+	$(BUILD_DIR)/cpu/Vtb_cpu_top
+
+clean:
+	rm -rf $(BUILD_DIR) obj_dir
